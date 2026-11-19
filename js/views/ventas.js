@@ -168,7 +168,7 @@ export async function vistaVentas(root) {
     div.innerHTML = html`
       <select data-campo="producto_id" required>${opciones(existencias, { valor: 'producto_id', vacio: existencias.length ? 'Producto…' : 'Sin existencias en este punto', texto: (e) => e.cantidad === null ? `${e.producto} — menú` : `${e.producto} — ${num(e.cantidad)} ${e.unidad_medida}` })}</select>
       <input class="w-sm" data-campo="cantidad" type="number" step="0.001" min="0.001" placeholder="Cant." required />
-      <input class="w-sm" data-campo="precio_unitario" type="number" step="1" min="0" placeholder="Precio u." required />
+      <input class="w-sm" data-campo="precio_unitario" type="number" step="1" min="1" placeholder="Precio u." required />
       <button type="button" class="btn-icon w-xs" title="Quitar">✕</button>
     `;
     div.querySelector('button').addEventListener('click', () => { div.remove(); calcularTotal(); });
@@ -359,6 +359,9 @@ export async function vistaVentas(root) {
     if (lineas.some((l) => !l.producto_id || !(l.cantidad > 0) || !(l.precio_unitario >= 0))) {
       throw new Error('Revisa las líneas: producto, cantidad y precio son obligatorios');
     }
+    // La DIAN rechaza líneas en $0.
+    const enCero = lineas.findIndex((l) => !(l.precio_unitario > 0));
+    if (enCero >= 0) throw new Error(`Línea ${enCero + 1}: el precio debe ser mayor que $0`);
     if (selFormaPago.value === 'credito' && !selCliente.value) {
       throw new Error('Una venta a crédito necesita un cliente identificado');
     }
