@@ -10,7 +10,7 @@ import { html, esc, cop, dia, toast, opciones, tabla, badge, descargarExcel } fr
 const ESTADOS = { pendiente: ['Pendiente', 'warn'], conciliado: ['Conciliado', 'ok'], contabilizado: ['Contabilizado', 'ok'] };
 const ORIGEN = {
   recibo_caja: 'Recibo de caja', pago_proveedor: 'Egreso', nomina: 'Nómina', manual: 'Asiento manual',
-  factura_venta: 'Factura', compra: 'Compra', traslado: 'Traslado', nota_credito: 'Nota crédito',
+  factura_venta: 'Factura', compra: 'Compra', traslado: 'Traslado', nota_credito: 'Nota crédito', ajuste_inventario: 'Ajuste de inventario',
 };
 
 const leerBase64 = (archivo) => new Promise((ok, mal) => {

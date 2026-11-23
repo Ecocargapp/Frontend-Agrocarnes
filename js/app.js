@@ -3,6 +3,7 @@ import { toast, datosForm } from './ui.js';
 import { vistaInventario } from './views/inventario.js';
 import { vistaCompras } from './views/compras.js';
 import { vistaTraslados } from './views/traslados.js';
+import { vistaAjustes } from './views/ajustes.js';
 import { vistaFormulacion } from './views/formulacion.js';
 import { vistaVentas } from './views/ventas.js';
 import { vistaCartera } from './views/cartera.js';
@@ -20,6 +21,7 @@ const vistas = {
   compras: vistaCompras,
   gastos: vistaGastos,
   traslados: vistaTraslados,
+  ajustes: vistaAjustes,
   formulacion: vistaFormulacion,
   ventas: vistaVentas,
   cartera: vistaCartera,
@@ -33,7 +35,7 @@ const vistas = {
 };
 
 // Vistas que solo ve el administrador (el operador es el punto de venta).
-const SOLO_ADMIN = ['bancos', 'nomina', 'notas-credito', 'configuracion', 'usuarios'];
+const SOLO_ADMIN = ['ajustes', 'bancos', 'nomina', 'notas-credito', 'configuracion', 'usuarios'];
 const esAdmin = () => session.usuario?.rol === 'admin';
 
 const loginView = document.getElementById('login-view');

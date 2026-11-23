@@ -93,6 +93,9 @@ const TIPOS = {
     'Si ya fue aceptada por la DIAN, se envía una NOTA DE AJUSTE de eliminación por Factus.',
     'Se elimina su asiento contable (gasto de personal, aportes y el pago al trabajador).',
     'Luego puedes volver a liquidar la nómina de ese periodo con los datos correctos.'] },
+  ajuste: { titulo: 'este ajuste de inventario', ruta: (id) => `/ajustes-inventario/${id}/anular`, consecuencias: [
+    'Se reversan las diferencias: los faltantes vuelven a entrar y los sobrantes vuelven a salir del inventario (si ya se vendió lo que sobró, no se podrá anular).',
+    'Se elimina su asiento contable (mermas, pérdidas y sobrantes).'] },
   produccion: { titulo: 'esta orden de producción', ruta: (id) => `/produccion/${id}/anular`, consecuencias: [
     'Sale del inventario el producto terminado y vuelven los insumos que se consumieron.'] },
 };

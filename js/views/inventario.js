@@ -10,8 +10,14 @@ const TIPO_MOV = {
   produccion_entrada: ['Producción (entra)', 'ok'],
   produccion_consumo: ['Producción (consume)', 'warn'],
   venta: ['Venta', 'brand'],
+  devolucion_venta: ['Devolución (entra)', 'ok'],
+  anulacion_venta: ['Venta anulada (entra)', 'ok'],
+  anulacion_salida: ['Anulación (entra)', 'ok'],
+  anulacion_entrada: ['Anulación (sale)', 'warn'],
+  ajuste_entrada: ['Ajuste: sobrante', 'ok'],
+  ajuste_salida: ['Ajuste: faltante', 'danger'],
 };
-const ENTRADAS = new Set(['compra', 'porcionado_entrada', 'traslado_entrada', 'produccion_entrada']);
+const ENTRADAS = new Set(['compra', 'porcionado_entrada', 'traslado_entrada', 'produccion_entrada', 'devolucion_venta', 'anulacion_venta', 'anulacion_salida', 'ajuste_entrada']);
 
 export async function vistaInventario(root) {
   const [empresas, bodegas] = await Promise.all([catalogo('empresas'), catalogo('bodegas')]);

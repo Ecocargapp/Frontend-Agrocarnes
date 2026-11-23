@@ -202,3 +202,9 @@ table.libro.aux tr.aux-totcta td { font-weight: 700; background: #f7f3e8; }
   table.libro thead { display: table-header-group; }
   table.libro tr { page-break-inside: avoid; }
 }
+
+/* Ajuste de inventario */
+b.ok, span.ok { color: var(--ok); }
+b.error { font-size: inherit; }
+.aviso { padding: 12px 14px; border-radius: 10px; background: var(--brand-soft); border: 1px solid var(--border); }
+.aviso p { margin: 0 0 8px; }
