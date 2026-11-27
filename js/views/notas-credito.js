@@ -1,5 +1,5 @@
 // Notas crédito sobre facturas de venta y anulación de facturas ya emitidas.
-import { api, apiArchivo, catalogo } from '../api.js';
+import { api, abrirPdf, catalogo } from '../api.js';
 import { html, esc, num, cop, fecha, toast, opciones, tabla, badge, datosForm, alEnviar } from '../ui.js';
 
 const RAZONES = {
@@ -56,7 +56,9 @@ export async function vistaNotasCredito(root, params) {
 
   async function cargarLista() {
     const filas = await api(`/notas-credito${selEmpresaLista.value ? `?empresa_id=${selEmpresaLista.value}` : ''}`);
-    root.querySelector('#lista-nc').innerHTML = tabla({
+    const lista = root.querySelector('#lista-nc');
+    if (!lista) return; // la pantalla ya cambió
+    lista.innerHTML = tabla({
       columnas: [
         { titulo: 'Nota', render: (n) => `<span class="mono">${esc(n.consecutivo)}</span>` },
         { titulo: 'Fecha', render: (n) => fecha(n.fecha) },
@@ -85,7 +87,7 @@ export async function vistaNotasCredito(root, params) {
       ${n.cufe ? `<p class="muted">CUFE: <span class="mono" style="word-break:break-all">${esc(n.cufe)}</span></p>` : ''}
       ${n.dian_mensaje ? `<p class="${['error', 'rechazada'].includes(n.estado_dian) ? 'error' : 'muted'}" style="word-break:break-word">${esc(n.dian_mensaje)}</p>` : ''}
       <p class="row" style="gap:8px">
-        ${n.cufe ? `<button type="button" class="btn-primary" data-nc-pdf="${n.id}">Ver / imprimir PDF</button>` : ''}
+        ${n.cufe ? `<button type="button" class="btn-primary" data-nc-pdf="${n.id}" data-nombre="${esc(n.consecutivo || 'nota-credito')}">Ver / imprimir PDF</button>` : ''}
         ${reenviable ? `<button type="button" class="btn-secondary" data-nc-dian="reenviar" data-id="${n.id}">Reintentar envío a la DIAN</button>` : ''}
         ${n.estado_dian === 'enviada' && !n.cufe ? `<button type="button" class="btn-secondary" data-nc-dian="estado" data-id="${n.id}">Actualizar estado</button>` : ''}
       </p>
@@ -107,15 +109,10 @@ export async function vistaNotasCredito(root, params) {
   root.querySelector('#detalle-nc').addEventListener('click', async (e) => {
     const pdf = e.target.closest('button[data-nc-pdf]');
     if (pdf) {
-      // La pestaña se abre antes del await para que el navegador no la bloquee.
-      const ventana = window.open('', '_blank');
-      if (ventana) ventana.document.write('<p style="font-family:sans-serif">Cargando la nota crédito…</p>');
       pdf.disabled = true;
       try {
-        const url = URL.createObjectURL(await apiArchivo(`/notas-credito/${pdf.dataset.ncPdf}/pdf`));
-        if (ventana) ventana.location = url; else window.location = url;
+        await abrirPdf(`/notas-credito/${pdf.dataset.ncPdf}/pdf`, `${pdf.dataset.nombre || 'nota-credito'}.pdf`, 'Cargando la nota crédito…');
       } catch (err) {
-        if (ventana) ventana.close();
         toast(err.message, 'error');
       } finally { pdf.disabled = false; }
       return;

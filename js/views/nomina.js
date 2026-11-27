@@ -2,7 +2,7 @@
 // novedades (horas extra, vacaciones, licencias, incapacidades, prima,
 // cesantías…), enviarla a la DIAN por Factus, imprimir el PDF y anularla con
 // nota de ajuste. También el registro de trabajadores y la cuenta de Factus.
-import { api, apiArchivo, catalogo, session } from '../api.js';
+import { api, abrirPdf, catalogo, session } from '../api.js';
 import { selectorPago } from '../pago-widget.js';
 import { html, esc, cop, dia, hoy, toast, opciones, tabla, badge, datosForm, alEnviar, descargarExcel } from '../ui.js';
 import { columnaAnular, claseAnulado, activarAnulaciones } from '../anular.js';
@@ -378,12 +378,9 @@ export async function vistaNomina(root, params) {
     const pdf = ev.target.closest('[data-pdf]');
     const re = ev.target.closest('[data-reenviar]');
     if (pdf) {
-      const ventana = window.open('', '_blank');
-      if (ventana) ventana.document.write('<p style="font-family:sans-serif">Cargando la nómina…</p>');
       try {
-        const url = URL.createObjectURL(await apiArchivo(`/nomina/${pdf.dataset.pdf}/pdf`));
-        if (ventana) ventana.location = url; else window.location = url;
-      } catch (err) { if (ventana) ventana.close(); toast(err.message, 'error'); }
+        await abrirPdf(`/nomina/${pdf.dataset.pdf}/pdf`, 'nomina.pdf', 'Cargando la nómina…');
+      } catch (err) { toast(err.message, 'error'); }
     }
     if (re) {
       re.disabled = true;

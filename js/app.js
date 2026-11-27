@@ -62,7 +62,11 @@ function mostrarApp() {
   navegar();
 }
 
+// Si llegan dos navegaciones seguidas (doble clic, volver atrás), solo la
+// última pinta: una pantalla anterior que termine tarde no debe dejar su error.
+let turnoNavegacion = 0;
 async function navegar() {
+  const turno = ++turnoNavegacion;
   const [nombre, query] = (location.hash || '#inventario').slice(1).split('?');
   const vista = (!esAdmin() && SOLO_ADMIN.includes(nombre) ? null : vistas[nombre]) || vistas.inventario;
   const params = new URLSearchParams(query || '');
@@ -71,6 +75,7 @@ async function navegar() {
   try {
     await vista(contentView, params);
   } catch (err) {
+    if (turno !== turnoNavegacion) return;
     contentView.innerHTML = `<p class="error">${err.message}</p>`;
   }
 }

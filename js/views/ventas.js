@@ -1,4 +1,4 @@
-import { api, apiArchivo, catalogo, invalidar, session } from '../api.js';
+import { api, abrirPdf, catalogo, invalidar, session } from '../api.js';
 import { selectorPago } from '../pago-widget.js';
 import { formularioTercero, activarFormularioTercero, leerTercero, bloqueExistente, activarExistente, COLUMNAS_PLANTILLA } from '../tercero-form.js';
 import { html, esc, num, cop, fecha, dia, hoy, toast, opciones, tabla, badge, datosForm, alEnviar, descargarExcel } from '../ui.js';
@@ -263,16 +263,10 @@ export async function vistaVentas(root) {
   root.querySelector('#detalle').addEventListener('click', async (e) => {
     const pdf = e.target.closest('button[data-pdf]');
     if (pdf) {
-      // Se abre la pestaña de una vez (antes del await) para que el navegador no la bloquee.
-      const ventana = window.open('', '_blank');
-      if (ventana) ventana.document.write('<p style="font-family:sans-serif">Cargando la factura…</p>');
       pdf.disabled = true;
       try {
-        const blob = await apiArchivo(`/ventas/${pdf.dataset.pdf}/pdf`);
-        const url = URL.createObjectURL(blob);
-        if (ventana) ventana.location = url; else window.location = url;
+        await abrirPdf(`/ventas/${pdf.dataset.pdf}/pdf`, 'factura.pdf', 'Cargando la factura…');
       } catch (err) {
-        if (ventana) ventana.close();
         toast(err.message, 'error');
       } finally {
         pdf.disabled = false;

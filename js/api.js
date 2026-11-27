@@ -77,3 +77,27 @@ export function invalidar(...nombres) {
   if (nombres.length === 0) cache.clear();
   nombres.forEach((n) => cache.delete(n));
 }
+
+// Abre un PDF del servidor en una pestaña nueva sin sacar al usuario de la app.
+// La pestaña se abre ANTES de pedir el archivo (si no, el navegador la bloquea).
+// Si el navegador la bloquea igual (Safari), el PDF se descarga como archivo:
+// nunca se navega la pestaña de la app al PDF.
+export async function abrirPdf(ruta, nombreArchivo, textoCarga = 'Cargando el documento…') {
+  let ventana = null;
+  try { ventana = window.open('', '_blank'); } catch { ventana = null; }
+  if (ventana) { try { ventana.document.write(`<p style="font-family:sans-serif">${textoCarga}</p>`); } catch { /* sin acceso */ } }
+  try {
+    const url = URL.createObjectURL(await apiArchivo(ruta));
+    if (ventana && !ventana.closed) {
+      ventana.location = url;
+    } else {
+      const a = document.createElement('a');
+      a.href = url; a.download = nombreArchivo || 'documento.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (err) {
+    if (ventana && !ventana.closed) ventana.close();
+    throw err;
+  }
+}
