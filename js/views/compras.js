@@ -118,10 +118,12 @@ export async function vistaCompras(root) {
     div.className = 'row linea';
     div.innerHTML = html`
       <select data-campo="producto_id" required>${opciones(productosDe(selEmpresa.value), { vacio: 'Producto…', texto: (p) => `${p.nombre} (${p.unidad_medida})` })}</select>
+      <button type="button" class="btn-icon w-xs" title="Quitar">✕</button>
       <input class="w-sm" data-campo="cantidad" type="number" step="0.001" min="0.001" placeholder="Cant." required />
       <input class="w-sm" data-campo="costo_unitario" type="number" step="1" min="0" placeholder="Costo u. sin IVA" required />
       <select class="w-sm" data-campo="iva_pct" title="IVA de la línea"><option value="0">IVA 0%</option><option value="5">5%</option><option value="19">19%</option></select>
-      <button type="button" class="btn-icon w-xs" title="Quitar">✕</button>
+      <label class="fecha-lote"><span>Fecha de empaque</span><input data-campo="fecha_empaque" type="date" /></label>
+      <label class="fecha-lote"><span>Fecha de vencimiento</span><input data-campo="fecha_vencimiento" type="date" /></label>
     `;
     div.querySelector('button').addEventListener('click', () => { div.remove(); calcularTotal(); });
     div.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', calcularTotal));
@@ -135,6 +137,8 @@ export async function vistaCompras(root) {
       cantidad: Number(l.querySelector('[data-campo=cantidad]').value),
       costo_unitario: Number(l.querySelector('[data-campo=costo_unitario]').value),
       iva_pct: Number(l.querySelector('[data-campo=iva_pct]').value) || 0,
+      fecha_empaque: l.querySelector('[data-campo=fecha_empaque]').value || null,
+      fecha_vencimiento: l.querySelector('[data-campo=fecha_vencimiento]').value || null,
     }));
   }
 
@@ -186,6 +190,8 @@ export async function vistaCompras(root) {
         { titulo: 'Cantidad', num: true, render: (l) => `${num(l.cantidad)} ${esc(l.unidad_medida)}` },
         { titulo: 'Costo u.', num: true, render: (l) => cop(l.costo_unitario) },
         { titulo: 'IVA', num: true, render: (l) => `${Number(l.iva_pct || 0)}%` },
+        { titulo: 'Empaque', render: (l) => (l.fecha_empaque ? dia(l.fecha_empaque) : '—') },
+        { titulo: 'Vence', render: (l) => (l.fecha_vencimiento ? dia(l.fecha_vencimiento) : '—') },
         { titulo: 'Subtotal', num: true, render: (l) => cop(Number(l.cantidad) * Number(l.costo_unitario)) },
       ],
       filas: lineas,
@@ -230,6 +236,10 @@ export async function vistaCompras(root) {
     if (lineas.some((l) => !l.producto_id || !(l.cantidad > 0) || !(l.costo_unitario >= 0))) {
       throw new Error('Revisa las líneas: producto, cantidad y costo son obligatorios');
     }
+    lineas.forEach((l, i) => {
+      if (l.fecha_empaque && !l.fecha_vencimiento) throw new Error(`Línea ${i + 1}: pusiste fecha de empaque; falta la de vencimiento`);
+      if (l.fecha_empaque && l.fecha_vencimiento && l.fecha_empaque > l.fecha_vencimiento) throw new Error(`Línea ${i + 1}: la fecha de empaque no puede ser posterior a la de vencimiento`);
+    });
     const d = datosForm(form);
     const r = await api('/compras', {
       method: 'POST',
@@ -248,6 +258,7 @@ export async function vistaCompras(root) {
     agregarLinea();
     calcularTotal();
     cargarLista();
+    window.dispatchEvent(new Event('agrocarnes:vencimientos'));
   });
 
   ret = await widgetRetencion(root.querySelector('#c-retencion'), { alCambiar: pintarTotales });

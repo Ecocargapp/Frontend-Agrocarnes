@@ -124,6 +124,15 @@ tr.selected td { background: var(--brand-soft); }
 .items .linea > select { flex: 1 1 100%; }
 .items .linea > input { flex: 1 1 0; }
 .items .linea > .btn-icon { flex: 0 0 auto; }
+.items .linea > select:first-child { flex: 1 1 calc(100% - 54px); }
+.items .linea > .fecha-lote { flex: 1 1 calc(50% - 5px); }
+.items .linea > .fecha-lote span { font-size: .75rem; }
+.alerta-venc { display: block; margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; text-decoration: none; color: inherit; font-size: .92rem; }
+.alerta-venc.danger { background: #fbe4e2; border: 1px solid #f1b9b3; }
+.alerta-venc.warn { background: #fdf1de; border: 1px solid #f0d3a2; }
+.alerta-venc b { font-weight: 700; }
+tr.fila-vencido td { background: #fdf0ee; }
+tr.fila-por-vencer td { background: #fef8ec; }
 label.check { display: flex; flex-direction: row; align-items: center; gap: .5rem; font-size: .9rem; }
 label.check input { width: auto; margin: 0; }
 details.tercero-tributario { margin: 4px 0 8px; }

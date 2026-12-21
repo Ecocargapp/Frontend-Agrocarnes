@@ -15,6 +15,7 @@ import { vistaNomina } from './views/nomina.js';
 import { vistaUsuarios } from './views/usuarios.js';
 import { vistaBancos } from './views/bancos.js';
 import { vistaTerceros } from './views/terceros.js';
+import { vistaVencimientos } from './views/vencimientos.js';
 
 const vistas = {
   inventario: vistaInventario,
@@ -22,6 +23,7 @@ const vistas = {
   gastos: vistaGastos,
   traslados: vistaTraslados,
   ajustes: vistaAjustes,
+  vencimientos: vistaVencimientos,
   formulacion: vistaFormulacion,
   ventas: vistaVentas,
   cartera: vistaCartera,
@@ -78,7 +80,36 @@ async function navegar() {
     if (turno !== turnoNavegacion) return;
     contentView.innerHTML = `<p class="error">${err.message}</p>`;
   }
+  if (turno === turnoNavegacion) alertaVencimientos(turno);
 }
+
+// Aviso de carne vencida o por vencer (10 días) arriba de cada pantalla.
+let resumenVenc = null; let resumenVencEn = 0;
+async function alertaVencimientos(turno) {
+  try {
+    if (!resumenVenc || Date.now() - resumenVencEn > 5 * 60e3) {
+      resumenVenc = await api('/vencimientos/resumen');
+      resumenVencEn = Date.now();
+    }
+  } catch { return; }
+  if (turno !== turnoNavegacion) return;
+  contentView.querySelector('.alerta-venc')?.remove();
+  const r = resumenVenc;
+  const link = nav.querySelector('[data-view=vencimientos]');
+  if (link) link.textContent = r.vencidos + r.por_vencer ? `Vencimientos (${r.vencidos + r.por_vencer})` : 'Vencimientos';
+  if (!r.vencidos && !r.por_vencer) return;
+  const cop = (v) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(v);
+  const partes = [];
+  if (r.vencidos) partes.push(`<b>${r.vencidos} ${r.vencidos === 1 ? 'lote vencido' : 'lotes vencidos'}</b> (${cop(r.valor_vencido)})`);
+  if (r.por_vencer) partes.push(`<b>${r.por_vencer} ${r.por_vencer === 1 ? 'lote vence' : 'lotes vencen'} en ${r.dias_aviso} días o menos</b> (${cop(r.valor_por_vencer)})`);
+  const prox = r.proximo ? ` El próximo: ${r.proximo.producto}, ${r.proximo.dias === 0 ? 'vence hoy' : `en ${r.proximo.dias} ${r.proximo.dias === 1 ? 'día' : 'días'}`}.` : '';
+  const a = document.createElement('a');
+  a.href = '#vencimientos';
+  a.className = `alerta-venc ${r.vencidos ? 'danger' : 'warn'}`;
+  a.innerHTML = `⚠ Carne en inventario: ${partes.join(' y ')}.${prox.replace(/[<>&]/g, '')} Ver vencimientos →`;
+  contentView.prepend(a);
+}
+window.addEventListener('agrocarnes:vencimientos', () => { resumenVenc = null; });
 
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
