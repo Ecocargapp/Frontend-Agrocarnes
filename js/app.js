@@ -15,12 +15,14 @@ import { vistaNomina } from './views/nomina.js';
 import { vistaUsuarios } from './views/usuarios.js';
 import { vistaBancos } from './views/bancos.js';
 import { vistaTerceros } from './views/terceros.js';
+import { vistaFacturasRecibidas } from './views/facturas-recibidas.js';
 import { vistaVencimientos } from './views/vencimientos.js';
 
 const vistas = {
   inventario: vistaInventario,
   compras: vistaCompras,
   gastos: vistaGastos,
+  'facturas-recibidas': vistaFacturasRecibidas,
   traslados: vistaTraslados,
   ajustes: vistaAjustes,
   vencimientos: vistaVencimientos,

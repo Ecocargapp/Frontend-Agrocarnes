@@ -43,12 +43,12 @@ export const filtroEmpresa = {
     this.valor = valor;
     try { localStorage.setItem(FILTRO_KEY, valor); } catch { /* sin storage */ }
   },
-  // Lo que se envía según la pantalla: Usuarios siempre ve todo, y Traslados y
-  // Formulación necesitan los dos centros de costo de la misma empresa.
+  // Lo que se envía según la pantalla: Usuarios siempre ve todo, y Traslados,
+  // Formulación y Facturas por correo necesitan los dos centros de costo de la misma empresa.
   efectivo() {
     const vista = vistaActual();
     if (!this.valor || vista === 'usuarios') return '';
-    if (vista === 'traslados' || vista === 'formulacion') {
+    if (['traslados', 'formulacion', 'facturas-recibidas'].includes(vista)) {
       const grupo = this.grupos.find((g) => g.includes(this.valor));
       if (grupo) return grupo.join(',');
     }

@@ -30,19 +30,19 @@ a { color: inherit; }
 /* ---------- barra superior ---------- */
 .topbar {
   display: flex; align-items: center; gap: 8px;
-  padding: 0 24px; height: 60px;
+  padding: 6px 24px; min-height: 60px;
   border-bottom: 1px solid var(--border); background: var(--card);
   position: sticky; top: 0; z-index: 10;
 }
 .brand { font-weight: 700; font-size: 1.25rem; color: var(--brand); margin-right: 24px; }
-.topbar nav { display: flex; gap: 4px; }
+.topbar nav { display: flex; flex-wrap: wrap; gap: 2px; }
 .topbar nav a {
-  text-decoration: none; padding: 8px 12px; border-radius: 6px; font-weight: 500; color: var(--muted);
+  text-decoration: none; padding: 6px 10px; border-radius: 6px; font-weight: 500; color: var(--muted); white-space: nowrap;
 }
 .topbar nav a:hover { background: var(--bg); color: var(--ink); }
 .topbar nav a.active { background: var(--brand-soft); color: var(--brand); }
 .spacer { flex: 1; }
-.user-box { display: flex; align-items: center; gap: 12px; font-size: .9rem; color: var(--muted); }
+.user-box { white-space: nowrap; display: flex; align-items: center; gap: 12px; font-size: .9rem; color: var(--muted); }
 
 .barra-empresa { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .barra-empresa label { font-weight: 600; color: var(--muted); font-size: .9rem; }
