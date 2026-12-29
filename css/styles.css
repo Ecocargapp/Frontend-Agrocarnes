@@ -217,3 +217,9 @@ b.ok, span.ok { color: var(--ok); }
 b.error { font-size: inherit; }
 .aviso { padding: 12px 14px; border-radius: 10px; background: var(--brand-soft); border: 1px solid var(--border); }
 .aviso p { margin: 0 0 8px; }
+
+.empresas-usuario { border: 1px solid var(--line, #e4ddd4); border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; }
+.empresas-usuario legend { font-size: .85rem; padding: 0 4px; }
+label.check { display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; font-size: .9rem; }
+label.check input { width: auto; margin: 0; }
+.empresas-fila { display: flex; flex-wrap: wrap; max-width: 380px; }

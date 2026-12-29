@@ -35,10 +35,11 @@ export async function vistaUsuarios(root) {
             <label><span>Rol</span>
               <select name="rol">${Object.entries(ROLES).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
             </label>
-            <label><span>Empresa</span>
-              <select name="empresa_id">${opciones(empresas, { vacio: 'Todas las empresas' })}</select>
-            </label>
           </div>
+          <fieldset class="empresas-usuario"><legend>Empresas que puede ver</legend>
+            <label class="check"><input type="checkbox" name="todas" checked /> Todas (administrador general)</label>
+            ${empresas.map((e) => `<label class="check"><input type="checkbox" name="emp" value="${e.id}" /> ${esc(e.nombre)}</label>`).join('')}
+          </fieldset>
           <button type="submit" class="btn-primary">Crear usuario</button>
         </form>
       </div>
@@ -46,7 +47,7 @@ export async function vistaUsuarios(root) {
         <h2>Rol "Punto de venta"</h2>
         <ul style="margin:0 0 8px;padding-left:18px">${PERMISOS_PDV.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
         <p class="muted" style="margin:0">${esc(NO_PDV)}</p>
-        <p class="muted">Si eliges una empresa, el usuario solo verá esa empresa en los formularios.</p>
+        <p class="muted">Cada usuario solo ve los datos de las empresas que tenga marcadas: productos, inventario, ventas, compras, cartera, contabilidad e informes. Solo el administrador con todas las empresas puede crear usuarios y ver todo.</p>
       </div>
     </div>
     <div class="card"><h2>Usuarios registrados</h2><div id="lista"></div></div>`;
@@ -60,7 +61,17 @@ export async function vistaUsuarios(root) {
         { titulo: 'Nombre', render: (u) => esc(u.nombre) },
         { titulo: 'Correo', render: (u) => esc(u.email) },
         { titulo: 'Rol', render: (u) => `<select data-rol="${u.id}" ${u.id === session.usuario?.id ? 'disabled' : ''}>${Object.entries(ROLES).map(([k, t]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${t}</option>`).join('')}</select>` },
-        { titulo: 'Empresa', render: (u) => `<select data-empresa="${u.id}">${opciones(empresas, { vacio: 'Todas', seleccionado: u.empresa_id })}</select>` },
+        {
+          titulo: 'Empresas que ve',
+          render: (u) => {
+            const todas = !u.empresas_permitidas;
+            const yo = u.id === session.usuario?.id;
+            return `<div class="empresas-fila" data-empresas="${u.id}">
+              <label class="check"><input type="checkbox" data-todas ${todas ? 'checked' : ''} ${yo ? 'disabled' : ''} /> Todas</label>
+              ${empresas.map((e) => `<label class="check"><input type="checkbox" value="${e.id}" ${todas || u.empresas_permitidas.includes(e.id) ? 'checked' : ''} ${todas ? 'disabled' : ''} /> ${esc(e.nombre)}</label>`).join('')}
+            </div>`;
+          },
+        },
         { titulo: 'Estado', render: (u) => (u.activo ? badge('Activo', 'ok') : badge('Inactivo', 'danger')) },
         { titulo: 'Creado', render: (u) => fecha(u.creado_en) },
         {
@@ -84,7 +95,19 @@ export async function vistaUsuarios(root) {
   lista.addEventListener('change', (e) => {
     const t = e.target;
     if (t.dataset.rol) actualizar(t.dataset.rol, { rol: t.value }, 'Rol actualizado');
-    if (t.dataset.empresa) actualizar(t.dataset.empresa, { empresa_id: t.value || null }, 'Empresa actualizada');
+    const caja = t.closest('[data-empresas]');
+    if (caja) {
+      const id = caja.dataset.empresas;
+      if (t.hasAttribute('data-todas')) {
+        if (t.checked) return actualizar(id, { empresas_permitidas: null }, 'Ahora ve todas las empresas');
+        caja.querySelectorAll('input[value]').forEach((i) => { i.disabled = false; i.checked = false; });
+        toast('Marca las empresas que puede ver', 'ok');
+        return;
+      }
+      const marcadas = [...caja.querySelectorAll('input[value]:checked')].map((i) => i.value);
+      if (!marcadas.length) { toast('Marca al menos una empresa', 'error'); return; }
+      actualizar(id, { empresas_permitidas: marcadas, empresa_id: marcadas.length === 1 ? marcadas[0] : null }, 'Empresas actualizadas');
+    }
   });
 
   lista.addEventListener('click', (e) => {
@@ -104,11 +127,19 @@ export async function vistaUsuarios(root) {
   });
 
   const form = root.querySelector('#form-usuario');
+  const sincronizarForm = () => form.querySelectorAll('input[name=emp]').forEach((i) => { i.disabled = form.todas.checked; if (form.todas.checked) i.checked = false; });
+  form.todas.addEventListener('change', sincronizarForm);
+  sincronizarForm();
   alEnviar(form, async () => {
     const d = datosForm(form);
-    await api('/usuarios', { method: 'POST', body: { ...d, empresa_id: d.empresa_id || null } });
+    const todas = form.todas.checked;
+    const marcadas = [...form.querySelectorAll('input[name=emp]:checked')].map((i) => i.value);
+    if (!todas && !marcadas.length) throw new Error('Marca "Todas" o al menos una empresa');
+    delete d.todas; delete d.emp;
+    await api('/usuarios', { method: 'POST', body: { ...d, empresas_permitidas: todas ? null : marcadas, empresa_id: !todas && marcadas.length === 1 ? marcadas[0] : null } });
     toast('Usuario creado', 'ok');
     form.reset();
+    sincronizarForm();
     await cargar();
   });
 
