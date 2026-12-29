@@ -1,5 +1,5 @@
-import { api, session, invalidar } from './api.js';
-import { toast, datosForm } from './ui.js';
+import { api, session, invalidar, filtroEmpresa } from './api.js';
+import { toast, datosForm, esc } from './ui.js';
 import { vistaInventario } from './views/inventario.js';
 import { vistaCompras } from './views/compras.js';
 import { vistaTraslados } from './views/traslados.js';
@@ -47,21 +47,45 @@ const userBox = document.getElementById('user-box');
 const loginForm = document.getElementById('login-form');
 const loginError = document.getElementById('login-error');
 
+// Selector de empresa: solo aparece si el usuario ve más de una.
+const barraEmpresa = document.getElementById('barra-empresa');
+const selFiltro = document.getElementById('filtro-empresa');
+let conVariasEmpresas = false;
+async function prepararFiltro() {
+  conVariasEmpresas = false;
+  try {
+    const empresas = await api('/empresas', { sinFiltro: true });
+    filtroEmpresa.preparar(empresas);
+    conVariasEmpresas = empresas.length > 1;
+    selFiltro.innerHTML = `<option value="">Todas las empresas</option>${filtroEmpresa.opciones.map((o) => `<option value="${esc(o.valor)}">${esc(o.nombre)}</option>`).join('')}`;
+    selFiltro.value = filtroEmpresa.valor;
+  } catch { filtroEmpresa.preparar([]); }
+  barraEmpresa.classList.toggle('filtrada', Boolean(filtroEmpresa.valor));
+}
+selFiltro.addEventListener('change', () => {
+  filtroEmpresa.elegir(selFiltro.value);
+  barraEmpresa.classList.toggle('filtrada', Boolean(filtroEmpresa.valor));
+  resumenVenc = null;
+  navegar();
+});
+
 function mostrarLogin() {
+  barraEmpresa.hidden = true;
   loginView.hidden = false;
   contentView.hidden = true;
   nav.hidden = true;
   userBox.hidden = true;
 }
 
-function mostrarApp() {
+async function mostrarApp() {
   loginView.hidden = true;
   contentView.hidden = false;
   nav.hidden = false;
   userBox.hidden = false;
   document.getElementById('user-name').textContent = session.usuario?.nombre || session.usuario?.email || '';
   SOLO_ADMIN.forEach((v) => { const a = nav.querySelector(`[data-view=${v}]`); if (a) a.hidden = !esAdmin(); });
-  navegar();
+  await prepararFiltro();
+  if (session.token) navegar(); // la sesión pudo haber expirado
 }
 
 // Si llegan dos navegaciones seguidas (doble clic, volver atrás), solo la
@@ -73,6 +97,7 @@ async function navegar() {
   const vista = (!esAdmin() && SOLO_ADMIN.includes(nombre) ? null : vistas[nombre]) || vistas.inventario;
   const params = new URLSearchParams(query || '');
   nav.querySelectorAll('a').forEach((a) => a.classList.toggle('active', a.dataset.view === nombre));
+  barraEmpresa.hidden = !conVariasEmpresas || nombre === 'usuarios';
   contentView.innerHTML = '<p class="muted">Cargando…</p>';
   try {
     await vista(contentView, params);

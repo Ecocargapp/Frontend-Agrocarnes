@@ -17,16 +17,57 @@ export const session = {
   clear() { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); },
 };
 
+// ---- filtro por empresa (selector de la barra superior) ----
+// Se guarda en el navegador y viaja en cada consulta (X-Empresas). El servidor
+// lo aplica encima de los permisos del usuario; al guardar no se envía.
+const FILTRO_KEY = 'agrocarnes_empresa';
+const vistaActual = () => (location.hash || '#inventario').slice(1).split('?')[0];
+export const filtroEmpresa = {
+  opciones: [], // [{ valor: 'id' | 'id,id', nombre }]
+  grupos: [],   // ids de las empresas con el mismo NIT (centros de costo)
+  valor: '',    // '' = todas
+  preparar(empresas) {
+    const porNit = new Map();
+    empresas.forEach((e) => { const k = e.nit || ''; porNit.set(k, [...(porNit.get(k) || []), e]); });
+    const grupos = [...porNit.values()].filter((g) => g.length > 1);
+    this.grupos = grupos.map((g) => g.map((e) => e.id));
+    this.opciones = [
+      ...grupos.filter((g) => g.length < empresas.length).map((g) => ({ valor: g.map((e) => e.id).join(','), nombre: g.map((e) => e.nombre).join(' + ') })),
+      ...empresas.map((e) => ({ valor: e.id, nombre: e.nombre })),
+    ];
+    let guardado = '';
+    try { guardado = localStorage.getItem(FILTRO_KEY) || ''; } catch { /* sin storage */ }
+    this.valor = empresas.length > 1 && this.opciones.some((o) => o.valor === guardado) ? guardado : '';
+  },
+  elegir(valor) {
+    this.valor = valor;
+    try { localStorage.setItem(FILTRO_KEY, valor); } catch { /* sin storage */ }
+  },
+  // Lo que se envía según la pantalla: Usuarios siempre ve todo, y Traslados y
+  // Formulación necesitan los dos centros de costo de la misma empresa.
+  efectivo() {
+    const vista = vistaActual();
+    if (!this.valor || vista === 'usuarios') return '';
+    if (vista === 'traslados' || vista === 'formulacion') {
+      const grupo = this.grupos.find((g) => g.includes(this.valor));
+      if (grupo) return grupo.join(',');
+    }
+    return this.valor;
+  },
+};
+
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, sinFiltro = false } = {}) {
+  const filtro = method === 'GET' && !sinFiltro ? filtroEmpresa.efectivo() : '';
   const res = await fetch(`${API_BASE}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
       ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}),
+      ...(filtro ? { 'X-Empresas': filtro } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -59,7 +100,8 @@ export async function apiArchivo(path) {
 const cache = new Map();
 
 export async function catalogo(nombre, force = false) {
-  if (!force && cache.has(nombre)) return cache.get(nombre);
+  const clave = `${nombre}|${filtroEmpresa.efectivo()}`; // cada filtro tiene su propia lista
+  if (!force && cache.has(clave)) return cache.get(clave);
   const rutas = {
     empresas: '/empresas',
     bodegas: '/bodegas',
@@ -69,13 +111,13 @@ export async function catalogo(nombre, force = false) {
     vendedores: '/vendedores',
   };
   const data = await api(rutas[nombre]);
-  cache.set(nombre, data);
+  cache.set(clave, data);
   return data;
 }
 
 export function invalidar(...nombres) {
   if (nombres.length === 0) cache.clear();
-  nombres.forEach((n) => cache.delete(n));
+  [...cache.keys()].filter((k) => nombres.includes(k.split('|')[0])).forEach((k) => cache.delete(k));
 }
 
 // Abre un PDF del servidor en una pestaña nueva sin sacar al usuario de la app.

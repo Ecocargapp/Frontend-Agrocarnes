@@ -19,6 +19,7 @@ const periodoTxt = (n) => `${MESES[n.mes - 1]} ${n.anio}${n.quincena ? ` · ${n.
 
 export async function vistaNomina(root, params) {
   const empresas = await catalogo('empresas');
+  const todasEmpresas = await api('/empresas', { sinFiltro: true }); // para "usar la cuenta de"
   const admin = session.usuario?.rol === 'admin';
   let tab = params?.get('tab') || 'liquidar';
   const hoyD = new Date();
@@ -475,7 +476,7 @@ export async function vistaNomina(root, params) {
   async function cargarCuenta() {
     if (!admin) return;
     const empId = q('#c-empresa').value;
-    q('#c-otra-empresa').innerHTML = opciones(empresas.filter((e) => e.id !== empId));
+    q('#c-otra-empresa').innerHTML = opciones(todasEmpresas.filter((e) => e.id !== empId));
     const r = await api(`/nomina/config/${empId}`);
     const c = r.config || {};
     const form = q('#form-cuenta');
