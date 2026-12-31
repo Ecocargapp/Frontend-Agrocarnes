@@ -184,7 +184,7 @@ export async function vistaFacturasRecibidas(contenedor, params) {
       <h2>Buzón de facturas</h2>
       <form autocomplete="off">
         <div class="row">
-          <label><span>Correo de Gmail</span><input type="email" name="correo" required value="${esc(b?.correo || 'facturaelectronica0105@gmail.com')}" autocomplete="off" /></label>
+          <label><span>Correo de Gmail</span><input type="email" name="correo" required value="${esc(b?.correo || 'unionavicolaagropollosas@gmail.com')}" autocomplete="off" /></label>
           <label><span>Contraseña de aplicación (16 letras)</span><input type="password" name="clave" autocomplete="new-password" placeholder="${b ? '(guardada; escribe para cambiarla)' : 'Pégala aquí'}" /></label>
           <label><span>Al llegar una factura</span><select name="modo"><option value="aprobar">Yo apruebo todas</option><option value="automatico"${b?.modo === 'automatico' ? ' selected' : ''}>Contabilizar solos los gastos de proveedores conocidos</option></select></label>
         </div>
